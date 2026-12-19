@@ -50,6 +50,13 @@
       "when": 1797677304131,
       "tag": "0006_create_booking_events",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797677532282,
+      "tag": "0007_create_invitations",
+      "breakpoints": true
     }
   ]
 }

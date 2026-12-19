@@ -9,3 +9,5 @@ export * from "./availability";
 export * from "./customers";
 export * from "./bookings";
 export * from "./booking-events";
+export * from "./invitations";
+export * from "./relations";
