@@ -25,6 +25,17 @@ const envSchema = z.object({
         ? "is missing"
         : "must be a full URL such as http://localhost:3000",
   }),
+  // Signs session cookies. Changing it signs everyone out.
+  BETTER_AUTH_SECRET: z
+    .string({ error: "is missing" })
+    .min(32, "must be at least 32 characters"),
+  BETTER_AUTH_URL: z.url({
+    protocol: /^https?$/,
+    error: (issue) =>
+      issue.input === undefined
+        ? "is missing"
+        : "must be a full URL such as http://localhost:3000",
+  }),
 });
 
 const parsed = envSchema.safeParse(process.env);
