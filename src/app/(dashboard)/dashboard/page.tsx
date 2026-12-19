@@ -4,16 +4,16 @@ import { requireMembership } from "@/server/session";
 
 export const metadata: Metadata = { title: "Dashboard · BookNest" };
 
-// Placeholder: the dashboard shell is built in Phase 3.
+// Placeholder: today's bookings and quick counts arrive in Phase 10.
 export default async function DashboardPage() {
-  const { membership, business } = await requireMembership();
+  const { membership } = await requireMembership();
 
   return (
-    <main className="flex flex-1 flex-col gap-2 p-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{business.name}</h1>
-      <p className="text-muted-foreground">
+    <>
+      <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+      <p className="mt-1 text-muted-foreground">
         Signed in as {membership.displayName} ({membership.role})
       </p>
-    </main>
+    </>
   );
 }
