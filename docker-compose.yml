@@ -1,0 +1,23 @@
+# Local development database only. Production uses Neon.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: booknest
+    ports:
+      # 127.0.0.1 keeps the database off your network. Set POSTGRES_PORT in .env
+      # if another Postgres already uses 5432 (and change DATABASE_URL to match).
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Data lives in this named volume, so it survives `docker compose down`.
+      - booknest_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d booknest"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  booknest_pgdata:

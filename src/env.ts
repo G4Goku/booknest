@@ -1,0 +1,43 @@
+import { z } from "zod";
+
+/**
+ * The only place that reads process.env. next.config.ts imports this file, so a
+ * missing or malformed variable stops `next dev` / `next build` immediately
+ * instead of failing later inside a request.
+ *
+ * Server code only: the browser never receives variables without the
+ * NEXT_PUBLIC_ prefix, so importing this from a Client Component would throw.
+ *
+ * Each phase adds the variables it needs here and in .env.example.
+ */
+const envSchema = z.object({
+  DATABASE_URL: z.url({
+    protocol: /^postgres(ql)?$/,
+    error: (issue) =>
+      issue.input === undefined
+        ? "is missing"
+        : "must look like postgres://user:password@host:5432/database",
+  }),
+  NEXT_PUBLIC_APP_URL: z.url({
+    protocol: /^https?$/,
+    error: (issue) =>
+      issue.input === undefined
+        ? "is missing"
+        : "must be a full URL such as http://localhost:3000",
+  }),
+});
+
+const parsed = envSchema.safeParse(process.env);
+
+if (!parsed.success) {
+  // Print variable names and reasons only, never values: they can be secrets.
+  const problems = parsed.error.issues
+    .map((issue) => `  - ${issue.path.join(".")} ${issue.message}`)
+    .join("\n");
+
+  throw new Error(
+    `Invalid environment variables:\n${problems}\n\nCopy .env.example to .env and fill in the values.`,
+  );
+}
+
+export const env = parsed.data;

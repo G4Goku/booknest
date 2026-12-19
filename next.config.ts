@@ -1,12 +1,12 @@
 import type { NextConfig } from "next";
+// Importing env here validates it as soon as `next dev`, `next build` or `next start` boots.
+import "./src/env";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   experimental: {
     agentFeedback: true,
   },
-  cacheComponents: true,
-  partialPrefetching: true,
+  // cacheComponents stays off until the caching phase (see AGENTS.md).
   turbopack: {
     rules: {
       "*.css": {
