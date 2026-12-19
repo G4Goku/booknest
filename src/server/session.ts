@@ -27,6 +27,15 @@ export async function requireUser() {
   return session.user;
 }
 
+/**
+ * Keeps signed-in users off /sign-in and /sign-up. It checks the real session, not
+ * just the cookie: with an expired cookie, a cookie check here would send people to
+ * /dashboard, which would send them back, forever.
+ */
+export async function redirectIfSignedIn() {
+  if (await getSession()) redirect("/dashboard");
+}
+
 /** A user's membership and business, or undefined before onboarding. */
 export const getMembershipWithBusiness = cache(async (userId: string) =>
   // The MVP allows one business per user, so the first membership is the only one.

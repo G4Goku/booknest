@@ -10,10 +10,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { redirectIfSignedIn } from "@/server/session";
 
 export const metadata: Metadata = { title: "Sign in · BookNest" };
 
-export default function SignInPage() {
+export default async function SignInPage() {
+  await redirectIfSignedIn();
+
   return (
     <Card>
       <CardHeader>
