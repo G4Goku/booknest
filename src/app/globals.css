@@ -4,6 +4,25 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Public marketing pages only. The dashboard uses the neutral shadcn colors below. */
+@theme {
+  --color-leaf: #e1f0e6;
+  --color-sage: #b4d4c1;
+  --color-moss: #3d6658;
+  --color-bottle: #123b32;
+  --color-rani: #c2185b;
+  --animate-write-in: write-in 500ms ease-out both;
+
+  @keyframes write-in {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
