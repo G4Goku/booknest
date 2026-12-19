@@ -43,6 +43,13 @@
       "when": 1797677173435,
       "tag": "0005_create_customers_and_bookings",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797677304131,
+      "tag": "0006_create_booking_events",
+      "breakpoints": true
     }
   ]
 }
