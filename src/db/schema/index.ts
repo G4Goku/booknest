@@ -5,3 +5,4 @@ export * from "./businesses";
 export * from "./auth";
 export * from "./memberships";
 export * from "./services";
+export * from "./availability";
