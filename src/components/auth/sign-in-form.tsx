@@ -37,8 +37,8 @@ export function SignInForm() {
       return { values, error: requestErrorMessage() };
     }
 
-    // TODO(Phase 3): go to /dashboard once it exists.
-    router.replace("/");
+    // requireMembership() sends users without a business on to /onboarding.
+    router.replace("/dashboard");
     router.refresh();
     return { values };
   }

@@ -1,36 +1,44 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-type FormFieldProps = Omit<ComponentProps<"input">, "id" | "name"> & {
+type FieldProps = {
   name: string;
   label: string;
-  hint?: string;
+  hint?: ReactNode;
   errors?: string[];
 };
 
-// A labelled input whose hint and error are announced by screen readers.
-export function FormField({
+type FieldShellProps = FieldProps & {
+  children: (control: {
+    id: string;
+    name: string;
+    "aria-invalid"?: true;
+    "aria-describedby"?: string;
+  }) => ReactNode;
+};
+
+// Label, control and message, linked so screen readers announce the hint or error.
+export function FieldShell({
   name,
   label,
   hint,
   errors,
-  ...inputProps
-}: FormFieldProps) {
+  children,
+}: FieldShellProps) {
   const error = errors?.[0];
   const messageId = `${name}-message`;
 
   return (
     <div className="grid gap-2">
       <Label htmlFor={name}>{label}</Label>
-      <Input
-        id={name}
-        name={name}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error || hint ? messageId : undefined}
-        {...inputProps}
-      />
+      {children({
+        id: name,
+        name,
+        "aria-invalid": error ? true : undefined,
+        "aria-describedby": error || hint ? messageId : undefined,
+      })}
       {error ? (
         <p id={messageId} className="text-sm text-destructive">
           {error}
@@ -41,5 +49,22 @@ export function FormField({
         </p>
       ) : null}
     </div>
+  );
+}
+
+type FormFieldProps = Omit<ComponentProps<"input">, "id" | "name"> & FieldProps;
+
+/** A labelled text input. */
+export function FormField({
+  name,
+  label,
+  hint,
+  errors,
+  ...inputProps
+}: FormFieldProps) {
+  return (
+    <FieldShell name={name} label={label} hint={hint} errors={errors}>
+      {(control) => <Input {...control} {...inputProps} />}
+    </FieldShell>
   );
 }

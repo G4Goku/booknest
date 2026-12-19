@@ -27,7 +27,8 @@ export async function requireUser() {
   return session.user;
 }
 
-const getMembershipWithBusiness = cache(async (userId: string) =>
+/** A user's membership and business, or undefined before onboarding. */
+export const getMembershipWithBusiness = cache(async (userId: string) =>
   // The MVP allows one business per user, so the first membership is the only one.
   db.query.memberships.findFirst({
     where: eq(memberships.userId, userId),

@@ -46,8 +46,7 @@ export function SignUpForm() {
       return { values, error: requestErrorMessage() };
     }
 
-    // TODO(Phase 2): go to /onboarding once it exists.
-    router.replace("/");
+    router.replace("/onboarding");
     router.refresh();
     return { values };
   }
