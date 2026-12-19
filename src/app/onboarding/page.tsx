@@ -13,7 +13,7 @@ import { env } from "@/env";
 import { DEFAULT_TIMEZONE, TIMEZONES } from "@/lib/timezones";
 import { getMembershipWithBusiness, requireUser } from "@/server/session";
 
-export const metadata: Metadata = { title: "Set up your business · BookNest" };
+export const metadata: Metadata = { title: "Set up your business" };
 
 export default async function OnboardingPage() {
   const user = await requireUser();

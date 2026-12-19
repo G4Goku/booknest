@@ -50,7 +50,7 @@ export const getMembershipWithBusiness = cache(async (userId: string) =>
  * query and action starts here, and filters by the `business.id` it returns.
  *
  * Users without a business go to /onboarding. With `roles`, anyone whose role
- * isn't listed gets a 404, so they can't tell that the page exists.
+ * isn't listed sees the same "not found" page as for a missing record.
  */
 export async function requireMembership({
   roles,

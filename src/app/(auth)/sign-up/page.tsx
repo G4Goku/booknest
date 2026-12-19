@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/card";
 import { redirectIfSignedIn } from "@/server/session";
 
-export const metadata: Metadata = { title: "Create your account · BookNest" };
+export const metadata: Metadata = { title: "Create your account" };
 
 export default async function SignUpPage() {
   await redirectIfSignedIn();

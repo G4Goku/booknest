@@ -13,7 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "BookNest",
+  // A page's title fills in %s: "Team" becomes "Team · BookNest".
+  title: { default: "BookNest", template: "%s · BookNest" },
   description: "Appointment booking for small businesses.",
 };
 
