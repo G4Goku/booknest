@@ -6,3 +6,5 @@ export * from "./auth";
 export * from "./memberships";
 export * from "./services";
 export * from "./availability";
+export * from "./customers";
+export * from "./bookings";
