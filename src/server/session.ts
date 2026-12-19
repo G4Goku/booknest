@@ -1,0 +1,56 @@
+import "server-only";
+
+import { eq } from "drizzle-orm";
+import { headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
+
+import { db } from "@/db";
+import { memberRole, memberships } from "@/db/schema";
+import { auth } from "@/server/auth";
+
+export type MemberRole = (typeof memberRole.enumValues)[number];
+
+// cache() remembers a result while one page renders, so a layout, a page and its
+// queries can all ask who is signed in and the database is asked once. It never
+// shares between requests, and in Server Actions it does nothing.
+
+/** The current session, or null. Use it where being signed out is fine. */
+export const getSession = cache(async () =>
+  auth.api.getSession({ headers: await headers() }),
+);
+
+/** The signed-in user. Signed-out visitors are sent to /sign-in. */
+export async function requireUser() {
+  const session = await getSession();
+  if (!session) redirect("/sign-in");
+  return session.user;
+}
+
+const getMembershipWithBusiness = cache(async (userId: string) =>
+  // The MVP allows one business per user, so the first membership is the only one.
+  db.query.memberships.findFirst({
+    where: eq(memberships.userId, userId),
+    with: { business: true },
+  }),
+);
+
+/**
+ * The signed-in user with their membership and business. Every dashboard page,
+ * query and action starts here, and filters by the `business.id` it returns.
+ *
+ * Users without a business go to /onboarding. With `roles`, anyone whose role
+ * isn't listed gets a 404, so they can't tell that the page exists.
+ */
+export async function requireMembership({
+  roles,
+}: { roles?: readonly MemberRole[] } = {}) {
+  const user = await requireUser();
+
+  const found = await getMembershipWithBusiness(user.id);
+  if (!found) redirect("/onboarding");
+  if (roles && !roles.includes(found.role)) notFound();
+
+  const { business, ...membership } = found;
+  return { user, membership, business };
+}
