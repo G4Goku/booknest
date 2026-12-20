@@ -2,8 +2,9 @@
 
 import { useActionState, useState } from "react";
 
-import { FieldShell, FormField } from "@/components/form-field";
+import { FormField } from "@/components/form-field";
 import { SubmitButton } from "@/components/submit-button";
+import { TimezoneField } from "@/components/timezone-field";
 import { slugify } from "@/lib/slug";
 import { createBusiness } from "@/server/actions/business";
 
@@ -26,7 +27,6 @@ export function OnboardingForm({
   // null until the user edits the link; until then it follows the name.
   const [editedSlug, setEditedSlug] = useState<string | null>(null);
   const slug = editedSlug ?? slugify(name);
-  const timezone = failed?.values?.timezone ?? defaultTimezone;
 
   return (
     <form action={formAction} noValidate className="grid gap-4">
@@ -59,29 +59,12 @@ export function OnboardingForm({
         }
         errors={failed?.fieldErrors?.slug}
       />
-      <FieldShell
-        name="timezone"
-        label="Time zone"
+      <TimezoneField
+        timezones={timezones}
+        value={failed?.values?.timezone ?? defaultTimezone}
         hint="Your opening hours and bookings use this time zone."
         errors={failed?.fieldErrors?.timezone}
-      >
-        {(control) => (
-          <select
-            {...control}
-            // React doesn't restore a <select> after it resets the form, so
-            // remount it when the value to show changes.
-            key={timezone}
-            defaultValue={timezone}
-            className="h-8 w-full rounded-lg border border-input bg-background px-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm"
-          >
-            {timezones.map((zone) => (
-              <option key={zone} value={zone}>
-                {zone.replaceAll("_", " ")}
-              </option>
-            ))}
-          </select>
-        )}
-      </FieldShell>
+      />
       <FormField
         name="phone"
         label="Phone (optional)"

@@ -38,3 +38,19 @@ export const createBusinessSchema = z.object({
 });
 
 export type CreateBusinessField = keyof typeof createBusinessSchema.shape;
+
+// Settings has everything onboarding asks for, plus a description.
+export const businessProfileSchema = createBusinessSchema.extend({
+  description: optionalText("Description", 500),
+});
+
+export const BUSINESS_PROFILE_FIELDS = [
+  "name",
+  "slug",
+  "description",
+  "timezone",
+  "phone",
+  "address",
+] as const;
+
+export type BusinessProfileField = (typeof BUSINESS_PROFILE_FIELDS)[number];

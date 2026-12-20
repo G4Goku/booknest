@@ -12,13 +12,20 @@ import { isUniqueViolation } from "@/db/errors";
 import { businesses, memberships, user } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
 import { readFields } from "@/lib/form-data";
+import { MANAGER_ROLES } from "@/lib/roles";
 import {
+  BUSINESS_PROFILE_FIELDS,
+  businessProfileSchema,
   createBusinessSchema,
+  type BusinessProfileField,
   type CreateBusinessField,
 } from "@/lib/validations/business";
-import { requireUser } from "@/server/session";
+import { requireMembership, requireUser } from "@/server/session";
 
 type CreateBusinessState = ActionResult<CreateBusinessField> | null;
+type BusinessProfileState = ActionResult<BusinessProfileField> | null;
+
+const SLUG_TAKEN = "This link is taken. Try another one.";
 
 /** Creates a business and makes the signed-in user its owner. */
 export async function createBusiness(
@@ -75,7 +82,7 @@ export async function createBusiness(
     if (isUniqueViolation(error, "businesses_slug_unique")) {
       return {
         ok: false,
-        fieldErrors: { slug: ["This link is taken. Try another one."] },
+        fieldErrors: { slug: [SLUG_TAKEN] },
         values,
       };
     }
@@ -85,4 +92,38 @@ export async function createBusiness(
   revalidatePath("/dashboard");
   // redirect() works by throwing, so it must stay outside the try block.
   redirect("/dashboard");
+}
+
+export async function updateBusinessProfile(
+  _previous: BusinessProfileState,
+  formData: FormData,
+): Promise<BusinessProfileState> {
+  // Reading only the fields we expect means nobody can add an extra one, such as
+  // the id of another business, and have it saved.
+  const values = readFields(formData, BUSINESS_PROFILE_FIELDS);
+  const parsed = businessProfileSchema.safeParse(values);
+  if (!parsed.success) {
+    const { fieldErrors } = z.flattenError(parsed.error);
+    return { ok: false, fieldErrors, values };
+  }
+
+  const { business } = await requireMembership({ roles: MANAGER_ROLES });
+
+  try {
+    await db
+      .update(businesses)
+      .set(parsed.data)
+      .where(eq(businesses.id, business.id));
+  } catch (error) {
+    // Saving your own link again is fine: a row can't conflict with itself.
+    if (isUniqueViolation(error, "businesses_slug_unique")) {
+      return { ok: false, fieldErrors: { slug: [SLUG_TAKEN] }, values };
+    }
+    throw error;
+  }
+
+  // "layout" also covers everything below it. The business name is in the sidebar,
+  // which is on every dashboard page, not just this one.
+  revalidatePath("/", "layout");
+  return { ok: true, data: undefined };
 }
