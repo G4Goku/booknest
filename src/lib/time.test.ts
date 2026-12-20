@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
+  addDays,
   formatDate,
   formatPeriod,
   formatTime,
@@ -96,6 +97,15 @@ describe.each(["UTC", INDIA, "America/Los_Angeles", "Pacific/Kiritimati"])(
           "2026-12-31",
         );
       });
+    });
+
+    it.each([
+      ["2026-12-31", 1, "2027-01-01"],
+      ["2028-02-28", 1, "2028-02-29"], // a leap year
+      ["2026-12-24", 30, "2027-01-23"],
+      ["2026-12-24", 0, "2026-12-24"],
+    ])("addDays: %s + %i is %s", (date, days, result) => {
+      expect(addDays(date, days)).toBe(result);
     });
 
     describe("getDayRange", () => {

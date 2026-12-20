@@ -45,19 +45,23 @@ export function toLocalDate(instant: Date, timeZone: string) {
   return new Date(clock).toISOString().slice(0, 10);
 }
 
+/** "2026-12-31" and 1 -> "2027-01-01" */
+export function addDays(date: string, days: number) {
+  // A date on its own has no clock changes, so counting in UTC is safe.
+  return new Date(Date.parse(`${date}T00:00Z`) + days * DAY)
+    .toISOString()
+    .slice(0, 10);
+}
+
 /**
  * The instants a local day starts and ends. `end` is the start of the next day, so
  * use start <= x && x < end. Don't add 24 hours instead: days when the clocks change
  * have 23 or 25.
  */
 export function getDayRange(date: string, timeZone: string) {
-  // A date on its own has no clock changes, so adding a day in UTC is safe.
-  const nextDate = new Date(Date.parse(`${date}T00:00Z`) + DAY)
-    .toISOString()
-    .slice(0, 10);
   return {
     start: toInstant(date, "00:00", timeZone),
-    end: toInstant(nextDate, "00:00", timeZone),
+    end: toInstant(addDays(date, 1), "00:00", timeZone),
   };
 }
 
