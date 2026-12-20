@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
@@ -40,7 +40,7 @@ export async function redirectIfSignedIn() {
 export const getMembershipWithBusiness = cache(async (userId: string) =>
   // The MVP allows one business per user, so the first membership is the only one.
   db.query.memberships.findFirst({
-    where: eq(memberships.userId, userId),
+    where: and(eq(memberships.userId, userId), isNull(memberships.removedAt)),
     with: { business: true },
   }),
 );

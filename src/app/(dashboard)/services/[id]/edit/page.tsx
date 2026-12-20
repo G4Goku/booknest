@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { PageHeader } from "@/components/page-header";
-import { DeleteServiceDialog } from "@/components/services/delete-service-dialog";
 import { ServiceForm } from "@/components/services/service-form";
 import { SubmitButton } from "@/components/submit-button";
 import { paiseToInput } from "@/lib/money";
 import { MANAGER_ROLES } from "@/lib/roles";
-import { serviceIdSchema } from "@/lib/validations/service";
 import {
   deleteService,
   setServiceActive,
   updateService,
 } from "@/server/actions/services";
+import { parseId } from "@/server/parse-id";
 import { getService } from "@/server/queries/services";
 import { requireMembership } from "@/server/session";
 
@@ -24,10 +24,9 @@ export default async function EditServicePage({
   const { business } = await requireMembership({ roles: MANAGER_ROLES });
 
   // `params` is a Promise in Next.js 16.
-  const id = serviceIdSchema.safeParse((await params).id);
-  if (!id.success) notFound();
+  const id = parseId((await params).id);
 
-  const service = await getService(business.id, id.data);
+  const service = await getService(business.id, id);
   if (!service) notFound();
 
   return (
@@ -80,8 +79,12 @@ export default async function EditServicePage({
             You can only delete a service that has never been booked.
           </p>
         </div>
-        <DeleteServiceDialog
-          serviceName={service.name}
+        <ConfirmDialog
+          trigger="Delete service"
+          title={`Delete ${service.name}?`}
+          description="This can't be undone."
+          confirmLabel="Delete service"
+          pendingText="Deleting…"
           action={deleteService.bind(null, service.id)}
         />
       </section>

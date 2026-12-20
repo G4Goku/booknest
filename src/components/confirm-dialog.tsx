@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, type ReactNode } from "react";
 
 import { SubmitButton } from "@/components/submit-button";
 import { Button } from "@/components/ui/button";
@@ -14,28 +14,40 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import type { DeleteServiceState } from "@/server/actions/services";
+import type { ActionResult } from "@/lib/action-result";
 
-type DeleteAction = () => Promise<DeleteServiceState>;
+type ConfirmFormProps = {
+  confirmLabel: string;
+  pendingText: string;
+  action: () => Promise<ActionResult | null>;
+};
 
-export function DeleteServiceDialog({
-  serviceName,
-  action,
-}: {
-  serviceName: string;
-  action: DeleteAction;
-}) {
+type ConfirmDialogProps = ConfirmFormProps & {
+  trigger: ReactNode;
+  triggerSize?: "sm" | "lg";
+  title: string;
+  description: string;
+};
+
+/** A button that asks before doing something that's hard to undo. */
+export function ConfirmDialog({
+  trigger,
+  triggerSize = "lg",
+  title,
+  description,
+  ...form
+}: ConfirmDialogProps) {
   return (
     <Dialog>
-      <DialogTrigger render={<Button variant="outline" size="lg" />}>
-        Delete service
+      <DialogTrigger render={<Button variant="outline" size={triggerSize} />}>
+        {trigger}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Delete {serviceName}?</DialogTitle>
-          <DialogDescription>This can&apos;t be undone.</DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <DeleteServiceForm action={action} />
+        <ConfirmForm {...form} />
       </DialogContent>
     </Dialog>
   );
@@ -43,7 +55,7 @@ export function DeleteServiceDialog({
 
 // A separate component because closing the dialog unmounts its content. That
 // clears the old error, so it isn't there when the dialog is opened again.
-function DeleteServiceForm({ action }: { action: DeleteAction }) {
+function ConfirmForm({ confirmLabel, pendingText, action }: ConfirmFormProps) {
   const [state, formAction] = useActionState(action, null);
 
   return (
@@ -60,9 +72,9 @@ function DeleteServiceForm({ action }: { action: DeleteAction }) {
         <SubmitButton
           variant="destructive"
           className="w-auto"
-          pendingText="Deleting…"
+          pendingText={pendingText}
         >
-          Delete service
+          {confirmLabel}
         </SubmitButton>
       </DialogFooter>
     </form>

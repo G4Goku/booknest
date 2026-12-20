@@ -9,7 +9,7 @@ import { invitations, memberships, user } from "@/db/schema";
 export async function listMembers(businessId: string) {
   // select m.id, m.role, m.display_name, u.email from memberships m
   // join "user" u on u.id = m.user_id
-  // where m.business_id = $1 order by m.role, m.display_name
+  // where m.business_id = $1 and m.removed_at is null order by m.role, m.display_name
   return (
     db
       .select({
@@ -20,7 +20,12 @@ export async function listMembers(businessId: string) {
       })
       .from(memberships)
       .innerJoin(user, eq(user.id, memberships.userId))
-      .where(eq(memberships.businessId, businessId))
+      .where(
+        and(
+          eq(memberships.businessId, businessId),
+          isNull(memberships.removedAt),
+        ),
+      )
       // An enum sorts in the order it was declared, not alphabetically.
       .orderBy(asc(memberships.role), asc(memberships.displayName))
   );

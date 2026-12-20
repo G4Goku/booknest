@@ -2,7 +2,7 @@
 
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -60,7 +60,10 @@ export async function createBusiness(
 
       const existing = await tx.query.memberships.findFirst({
         columns: { id: true },
-        where: eq(memberships.userId, owner.id),
+        where: and(
+          eq(memberships.userId, owner.id),
+          isNull(memberships.removedAt),
+        ),
       });
       if (existing) return;
 

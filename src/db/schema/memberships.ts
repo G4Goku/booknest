@@ -1,9 +1,11 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   index,
   pgTable,
   text,
+  timestamp,
   unique,
   uniqueIndex,
   uuid,
@@ -30,8 +32,15 @@ export const memberships = pgTable(
     displayName: text("display_name").notNull(),
     // An owner may not take bookings themselves.
     isBookable: boolean("is_bookable").notNull().default(true),
+    // Set when someone is removed from the team. The row stays, because their old
+    // bookings point at it. Every query for current members must check this is null.
+    removedAt: timestamp("removed_at", { withTimezone: true }),
   },
   (table) => [
+    check(
+      "memberships_owner_not_removed",
+      sql`${table.role} <> 'owner' or ${table.removedAt} is null`,
+    ),
     unique("memberships_business_user_unique").on(
       table.businessId,
       table.userId,

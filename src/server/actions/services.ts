@@ -16,20 +16,15 @@ import { MANAGER_ROLES } from "@/lib/roles";
 import {
   SERVICE_FIELDS,
   moveDirectionSchema,
-  serviceIdSchema,
   serviceSchema,
   type MoveDirection,
   type ServiceField,
 } from "@/lib/validations/service";
+import { parseId } from "@/server/parse-id";
 import { requireMembership } from "@/server/session";
 
 export type ServiceFormState = ActionResult<ServiceField> | null;
 export type DeleteServiceState = ActionResult | null;
-
-function parseServiceId(serviceId: string) {
-  const parsed = serviceIdSchema.safeParse(serviceId);
-  return parsed.success ? parsed.data : notFound();
-}
 
 /** Matches the service only if it belongs to this business. */
 function ownedService(businessId: string, serviceId: string) {
@@ -83,7 +78,7 @@ export async function updateService(
   _previous: ServiceFormState,
   formData: FormData,
 ): Promise<ServiceFormState> {
-  const id = parseServiceId(serviceId);
+  const id = parseId(serviceId);
   const values = readFields(formData, SERVICE_FIELDS);
   const parsed = serviceSchema.safeParse(values);
   if (!parsed.success) {
@@ -106,7 +101,7 @@ export async function updateService(
 }
 
 export async function setServiceActive(serviceId: string, isActive: boolean) {
-  const id = parseServiceId(serviceId);
+  const id = parseId(serviceId);
   const active = z.boolean().parse(isActive);
 
   const { business } = await requireMembership({ roles: MANAGER_ROLES });
@@ -122,7 +117,7 @@ export async function setServiceActive(serviceId: string, isActive: boolean) {
 }
 
 export async function moveService(serviceId: string, direction: MoveDirection) {
-  const id = parseServiceId(serviceId);
+  const id = parseId(serviceId);
   const step = moveDirectionSchema.parse(direction) === "up" ? -1 : 1;
 
   const { business } = await requireMembership({ roles: MANAGER_ROLES });
@@ -171,7 +166,7 @@ export async function moveService(serviceId: string, direction: MoveDirection) {
 export async function deleteService(
   serviceId: string,
 ): Promise<DeleteServiceState> {
-  const id = parseServiceId(serviceId);
+  const id = parseId(serviceId);
 
   const { business } = await requireMembership({ roles: MANAGER_ROLES });
 

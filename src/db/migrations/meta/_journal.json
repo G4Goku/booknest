@@ -64,6 +64,13 @@
       "when": 1797750581092,
       "tag": "0008_one_pending_invitation_per_email",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797751411528,
+      "tag": "0009_add_membership_removed_at",
+      "breakpoints": true
     }
   ]
 }
