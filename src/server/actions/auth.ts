@@ -12,3 +12,10 @@ export async function signOut() {
   await auth.api.signOut({ headers: await headers() });
   redirect("/sign-in");
 }
+
+/** Signs out but stays on an invitation, to open it with another account. */
+export async function signOutToInvitation(token: string) {
+  await auth.api.signOut({ headers: await headers() });
+  // encodeURIComponent keeps this on /invite, whatever the browser sent.
+  redirect(`/invite/${encodeURIComponent(token)}`);
+}

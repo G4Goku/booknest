@@ -13,7 +13,17 @@ import { SubmitButton } from "@/components/submit-button";
 import { authClient } from "@/lib/auth-client";
 import { signUpSchema } from "@/lib/validations/auth";
 
-export function SignUpForm() {
+type SignUpFormProps = {
+  /** Fills in the email and locks it. Used by invitations. */
+  email?: string;
+  /** Where to go afterwards. Never take this from the address bar. */
+  redirectTo?: string;
+};
+
+export function SignUpForm({
+  email,
+  redirectTo = "/onboarding",
+}: SignUpFormProps) {
   const router = useRouter();
 
   async function signUp(
@@ -46,7 +56,7 @@ export function SignUpForm() {
       return { values, error: requestErrorMessage() };
     }
 
-    router.replace("/onboarding");
+    router.replace(redirectTo);
     router.refresh();
     return { values };
   }
@@ -72,7 +82,9 @@ export function SignUpForm() {
         label="Email"
         type="email"
         autoComplete="email"
-        defaultValue={state.values?.email}
+        defaultValue={email ?? state.values?.email}
+        readOnly={email !== undefined}
+        className="read-only:bg-muted"
         errors={state.fieldErrors?.email}
       />
       <FormField

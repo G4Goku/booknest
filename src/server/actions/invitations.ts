@@ -3,8 +3,9 @@
 import "server-only";
 
 import { addDays } from "date-fns";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { db } from "@/db";
@@ -21,8 +22,8 @@ import {
 } from "@/lib/validations/invitation";
 import { sendEmail } from "@/server/email/send-email";
 import { InvitationEmail } from "@/server/email/templates/invitation";
-import { requireMembership } from "@/server/session";
-import { createToken } from "@/server/tokens";
+import { requireMembership, requireUser } from "@/server/session";
+import { createToken, hashToken } from "@/server/tokens";
 
 export type InviteState = ActionResult<
   InvitationField,
@@ -97,4 +98,65 @@ export async function inviteMember(
   });
 
   return { ok: true, data: { email, emailSent } };
+}
+
+/** Adds the signed-in user to the business that invited them. */
+export async function acceptInvitation(token: string) {
+  const tokenHash = hashToken(z.string().parse(token));
+  const invitee = await requireUser();
+
+  const accepted = await db.transaction(async (tx) => {
+    // Lock the user's row, as createBusiness does, so nobody can accept an
+    // invitation and create a business at the same moment.
+    await tx
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.id, invitee.id))
+      .for("update");
+
+    // Every rule is in the query. "for update" makes a second click wait here,
+    // and then it finds nothing, because accepted_at has been filled in.
+    const [invitation] = await tx
+      .select()
+      .from(invitations)
+      .where(
+        and(
+          eq(invitations.tokenHash, tokenHash),
+          eq(invitations.email, invitee.email),
+          isNull(invitations.acceptedAt),
+          gt(invitations.expiresAt, sql`now()`),
+        ),
+      )
+      .for("update");
+    if (!invitation) return false;
+
+    // The MVP allows one business per account.
+    const existing = await tx.query.memberships.findFirst({
+      columns: { id: true },
+      where: eq(memberships.userId, invitee.id),
+    });
+    if (existing) return false;
+
+    // The business and role come from the invitation, never from the browser.
+    await tx.insert(memberships).values({
+      businessId: invitation.businessId,
+      userId: invitee.id,
+      role: invitation.role,
+      displayName: invitee.name,
+    });
+    await tx
+      .update(invitations)
+      .set({ acceptedAt: new Date() })
+      .where(eq(invitations.id, invitation.id));
+    return true;
+  });
+
+  if (!accepted) {
+    // Show the page again: it works out what is wrong and explains it.
+    revalidatePath("/invite/[token]", "page");
+    return;
+  }
+
+  revalidatePath("/team");
+  redirect("/dashboard");
 }
