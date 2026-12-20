@@ -31,7 +31,7 @@ export function FieldShell({
   const messageId = `${name}-message`;
 
   return (
-    <div className="grid gap-2">
+    <div className="grid content-start gap-2">
       <Label htmlFor={name}>{label}</Label>
       {children({
         id: name,

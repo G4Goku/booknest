@@ -2,9 +2,7 @@ import { z } from "zod";
 
 import { SLUG_MAX_LENGTH } from "@/lib/slug";
 import { TIMEZONES } from "@/lib/timezones";
-
-// An empty text box arrives as "". Store "not given" as null instead.
-const emptyToNull = (value: string) => (value === "" ? null : value);
+import { emptyToNull, optionalText } from "@/lib/validations/text";
 
 export const createBusinessSchema = z.object({
   name: z
@@ -36,11 +34,7 @@ export const createBusinessSchema = z.object({
       "Enter a valid phone number, like +91 98765 43210",
     )
     .transform(emptyToNull),
-  address: z
-    .string()
-    .trim()
-    .max(300, "Address must be 300 characters or fewer")
-    .transform(emptyToNull),
+  address: optionalText("Address", 300),
 });
 
 export type CreateBusinessField = keyof typeof createBusinessSchema.shape;

@@ -11,6 +11,7 @@ import { db } from "@/db";
 import { isUniqueViolation } from "@/db/errors";
 import { businesses, memberships, user } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
+import { readFields } from "@/lib/form-data";
 import {
   createBusinessSchema,
   type CreateBusinessField,
@@ -24,15 +25,13 @@ export async function createBusiness(
   _previous: CreateBusinessState,
   formData: FormData,
 ): Promise<CreateBusinessState> {
-  const text = (field: CreateBusinessField) =>
-    String(formData.get(field) ?? "");
-  const values = {
-    name: text("name"),
-    slug: text("slug"),
-    timezone: text("timezone"),
-    phone: text("phone"),
-    address: text("address"),
-  };
+  const values = readFields(formData, [
+    "name",
+    "slug",
+    "timezone",
+    "phone",
+    "address",
+  ]);
 
   const parsed = createBusinessSchema.safeParse(values);
   if (!parsed.success) {
