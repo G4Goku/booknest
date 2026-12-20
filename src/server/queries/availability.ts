@@ -1,9 +1,9 @@
 import "server-only";
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, gt, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { memberships, weeklyHours } from "@/db/schema";
+import { memberships, timeOff, weeklyHours } from "@/db/schema";
 
 /** A member's weekly hours as "HH:mm" local times. */
 export async function listWeeklyHours(businessId: string, memberId: string) {
@@ -31,4 +31,28 @@ export async function listWeeklyHours(businessId: string, memberId: string) {
     start: start.slice(0, 5),
     end: end.slice(0, 5),
   }));
+}
+
+/** A member's time off that isn't over yet, including any happening now. */
+export async function listUpcomingTimeOff(
+  businessId: string,
+  memberId: string,
+) {
+  return db
+    .select({
+      id: timeOff.id,
+      startsAt: timeOff.startsAt,
+      endsAt: timeOff.endsAt,
+      reason: timeOff.reason,
+    })
+    .from(timeOff)
+    .innerJoin(memberships, eq(memberships.id, timeOff.membershipId))
+    .where(
+      and(
+        eq(memberships.id, memberId),
+        eq(memberships.businessId, businessId),
+        gt(timeOff.endsAt, sql`now()`),
+      ),
+    )
+    .orderBy(asc(timeOff.startsAt));
 }

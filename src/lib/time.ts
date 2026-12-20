@@ -77,6 +77,32 @@ export function formatTime(instant: Date, timeZone: string) {
   }).format(instant);
 }
 
+/**
+ * A period in words: "24 Dec 2026", "24 Dec 2026 to 26 Dec 2026" for whole days, or
+ * "24 Dec 2026, 2:00 pm to 6:00 pm".
+ */
+export function formatPeriod(start: Date, end: Date, timeZone: string) {
+  const isMidnight = (instant: Date) =>
+    getDayRange(toLocalDate(instant, timeZone), timeZone).start.getTime() ===
+    instant.getTime();
+
+  const startDay = formatDate(start, timeZone);
+  // A period that ends at midnight belongs to the day before.
+  const endDay = formatDate(new Date(end.getTime() - 1), timeZone);
+  const isOneDay = startDay === endDay;
+
+  if (isMidnight(start) && isMidnight(end)) {
+    return isOneDay ? startDay : `${startDay} to ${endDay}`;
+  }
+
+  const startText = `${startDay}, ${formatTime(start, timeZone)}`;
+  if (isMidnight(end)) {
+    return `${startText} to the end of ${isOneDay ? "the day" : endDay}`;
+  }
+  const endTime = formatTime(end, timeZone);
+  return `${startText} to ${isOneDay ? endTime : `${endDay}, ${endTime}`}`;
+}
+
 /** How far the zone's clocks are ahead of UTC at an instant, in milliseconds. */
 function offsetAt(instant: number, timeZone: string) {
   return tzOffset(timeZone, new Date(instant)) * MINUTE;

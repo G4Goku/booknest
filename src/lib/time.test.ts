@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   formatDate,
+  formatPeriod,
   formatTime,
   getDayRange,
   toInstant,
@@ -128,6 +129,37 @@ describe.each(["UTC", INDIA, "America/Los_Angeles", "Pacific/Kiritimati"])(
       expect(getDayRange("2026-11-01", HAVANA).start).toEqual(
         new Date("2026-11-01T04:00:00Z"),
       );
+    });
+
+    it.each([
+      ["2026-12-24 00:00", "2026-12-25 00:00", "24 Dec 2026"],
+      ["2026-12-24 00:00", "2026-12-27 00:00", "24 Dec 2026 to 26 Dec 2026"],
+      [
+        "2026-12-24 14:00",
+        "2026-12-24 18:00",
+        "24 Dec 2026, 2:00 pm to 6:00 pm",
+      ],
+      [
+        "2026-12-24 14:00",
+        "2026-12-26 10:30",
+        "24 Dec 2026, 2:00 pm to 26 Dec 2026, 10:30 am",
+      ],
+      [
+        "2026-12-24 14:00",
+        "2026-12-25 00:00",
+        "24 Dec 2026, 2:00 pm to the end of the day",
+      ],
+      [
+        "2026-12-24 14:00",
+        "2026-12-27 00:00",
+        "24 Dec 2026, 2:00 pm to the end of 26 Dec 2026",
+      ],
+    ])("formats %s to %s", (from, until, text) => {
+      const at = (value: string) => {
+        const [date, time] = value.split(" ");
+        return toInstant(date, time, INDIA);
+      };
+      expect(formatPeriod(at(from), at(until), INDIA)).toBe(text);
     });
 
     it("works for every time zone a business can choose", () => {
