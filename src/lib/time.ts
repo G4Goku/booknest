@@ -53,6 +53,12 @@ export function addDays(date: string, days: number) {
     .slice(0, 10);
 }
 
+/** "2026-12-24" -> 4, Thursday. Sunday is 0, as in weekly_hours. */
+export function getWeekday(date: string) {
+  // getUTCDay(), because getDay() would answer for the computer's time zone.
+  return new Date(`${date}T00:00Z`).getUTCDay();
+}
+
 /**
  * The instants a local day starts and ends. `end` is the start of the next day, so
  * use start <= x && x < end. Don't add 24 hours instead: days when the clocks change

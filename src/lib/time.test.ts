@@ -6,6 +6,7 @@ import {
   formatPeriod,
   formatTime,
   getDayRange,
+  getWeekday,
   toInstant,
   toLocalDate,
 } from "@/lib/time";
@@ -106,6 +107,11 @@ describe.each(["UTC", INDIA, "America/Los_Angeles", "Pacific/Kiritimati"])(
       ["2026-12-24", 0, "2026-12-24"],
     ])("addDays: %s + %i is %s", (date, days, result) => {
       expect(addDays(date, days)).toBe(result);
+    });
+
+    it("getWeekday gives the day of the date itself", () => {
+      expect(getWeekday("2026-12-24")).toBe(4); // Thursday
+      expect(getWeekday("2026-12-27")).toBe(0); // Sunday
     });
 
     describe("getDayRange", () => {

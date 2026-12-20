@@ -72,6 +72,31 @@ export function getAvailableSlots({
   return slots;
 }
 
+export type StaffSlot = Slot & { staffIds: string[] };
+
+/**
+ * One list from several people's slots, for "any available staff". Each start time
+ * appears once, with everyone who is free then.
+ */
+export function mergeSlots(
+  staff: { staffId: string; slots: Slot[] }[],
+): StaffSlot[] {
+  const merged = new Map<number, StaffSlot>();
+  for (const { staffId, slots } of staff) {
+    for (const slot of slots) {
+      // The key is a number: a Map compares Dates by identity, so two Dates for
+      // the same moment would be two keys.
+      const key = slot.startsAt.getTime();
+      const existing = merged.get(key);
+      if (existing) existing.staffIds.push(staffId);
+      else merged.set(key, { ...slot, staffIds: [staffId] });
+    }
+  }
+  return [...merged.values()].sort(
+    (a, b) => a.startsAt.getTime() - b.startsAt.getTime(),
+  );
+}
+
 type Period = { start: number; end: number };
 
 function toPeriod(start: Date, end: Date): Period {

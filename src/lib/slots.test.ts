@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getAvailableSlots } from "@/lib/slots";
+import { getAvailableSlots, mergeSlots } from "@/lib/slots";
 import { toInstant } from "@/lib/time";
 
 const INDIA = "Asia/Kolkata";
@@ -203,5 +203,35 @@ describe("a day when the clocks change", () => {
       new Date("2026-03-08T06:00:00Z"), // 01:00
       new Date("2026-03-08T07:00:00Z"), // 03:00
     ]);
+  });
+});
+
+describe("mergeSlots", () => {
+  const slot = (start: string, end: string) => ({
+    startsAt: at(start),
+    endsAt: at(end),
+  });
+
+  it("lists each time once, in order, with everyone who is free", () => {
+    const merged = mergeSlots([
+      {
+        staffId: "asha",
+        slots: [slot("10:00", "11:00"), slot("11:00", "12:00")],
+      },
+      {
+        staffId: "ravi",
+        slots: [slot("10:15", "11:15"), slot("11:00", "12:00")],
+      },
+    ]);
+    expect(merged).toEqual([
+      { ...slot("10:00", "11:00"), staffIds: ["asha"] },
+      { ...slot("10:15", "11:15"), staffIds: ["ravi"] },
+      { ...slot("11:00", "12:00"), staffIds: ["asha", "ravi"] },
+    ]);
+  });
+
+  it("is empty when nobody is free", () => {
+    expect(mergeSlots([])).toEqual([]);
+    expect(mergeSlots([{ staffId: "asha", slots: [] }])).toEqual([]);
   });
 });
