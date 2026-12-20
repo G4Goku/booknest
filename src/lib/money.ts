@@ -11,6 +11,11 @@ export function formatPaise(paise: number) {
   return rupees.format(paise / 100);
 }
 
+/** 49950 -> "499.50", for putting a stored price back into a text box. */
+export function paiseToInput(paise: number) {
+  return (paise / 100).toFixed(2).replace(/\.00$/, "");
+}
+
 /**
  * "499.50" -> 49950, or null if the text isn't an amount. Accepts "₹" and commas.
  *

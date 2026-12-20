@@ -1,4 +1,8 @@
+import { cn } from "cn";
+import Link from "next/link";
+
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -13,7 +17,13 @@ import type { listServices } from "@/server/queries/services";
 
 type Service = Awaited<ReturnType<typeof listServices>>[number];
 
-export function ServicesTable({ services }: { services: Service[] }) {
+export function ServicesTable({
+  services,
+  canManage,
+}: {
+  services: Service[];
+  canManage: boolean;
+}) {
   return (
     <Table>
       <TableHeader>
@@ -23,6 +33,11 @@ export function ServicesTable({ services }: { services: Service[] }) {
           <TableHead>Gap after</TableHead>
           <TableHead className="text-right">Price</TableHead>
           <TableHead>Status</TableHead>
+          {canManage && (
+            <TableHead>
+              <span className="sr-only">Actions</span>
+            </TableHead>
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -43,6 +58,19 @@ export function ServicesTable({ services }: { services: Service[] }) {
                 {service.isActive ? "Active" : "Inactive"}
               </Badge>
             </TableCell>
+            {canManage && (
+              <TableCell className="text-right">
+                <Link
+                  href={`/services/${service.id}/edit`}
+                  // cn drops the base border-transparent, which would hide the border.
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                  )}
+                >
+                  Edit<span className="sr-only"> {service.name}</span>
+                </Link>
+              </TableCell>
+            )}
           </TableRow>
         ))}
       </TableBody>

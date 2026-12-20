@@ -11,7 +11,7 @@ import type { ServiceField } from "@/lib/validations/service";
 import type { ServiceFormState } from "@/server/actions/services";
 
 type ServiceFormProps = {
-  /** createService now; editing will pass its own action to the same form. */
+  /** createService, or updateService with the service id filled in. */
   action: (
     previous: ServiceFormState,
     formData: FormData,

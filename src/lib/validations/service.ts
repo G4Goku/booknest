@@ -45,6 +45,9 @@ export const serviceSchema = z
   // The form has a price in rupees; the database column is in paise.
   .transform(({ price, ...service }) => ({ ...service, pricePaise: price }));
 
+/** Ids come from the URL or the browser. Postgres throws if one isn't a uuid. */
+export const serviceIdSchema = z.uuid();
+
 export const SERVICE_FIELDS = [
   "name",
   "description",

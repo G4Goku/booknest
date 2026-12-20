@@ -29,7 +29,7 @@ export default async function ServicesPage() {
         )}
       </div>
       {services.length > 0 ? (
-        <ServicesTable services={services} />
+        <ServicesTable services={services} canManage={canManage} />
       ) : (
         <div className="rounded-xl border border-dashed p-10 text-center">
           <p className="font-medium">No services yet</p>
