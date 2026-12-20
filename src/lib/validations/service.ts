@@ -48,6 +48,10 @@ export const serviceSchema = z
 /** Ids come from the URL or the browser. Postgres throws if one isn't a uuid. */
 export const serviceIdSchema = z.uuid();
 
+export const moveDirectionSchema = z.enum(["up", "down"]);
+
+export type MoveDirection = z.infer<typeof moveDirectionSchema>;
+
 export const SERVICE_FIELDS = [
   "name",
   "description",

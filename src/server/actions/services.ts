@@ -2,21 +2,23 @@
 
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 
 import { db } from "@/db";
 import { isForeignKeyViolation } from "@/db/errors";
-import { services } from "@/db/schema";
+import { businesses, services } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
 import { readFields } from "@/lib/form-data";
 import { MANAGER_ROLES } from "@/lib/roles";
 import {
   SERVICE_FIELDS,
+  moveDirectionSchema,
   serviceIdSchema,
   serviceSchema,
+  type MoveDirection,
   type ServiceField,
 } from "@/lib/validations/service";
 import { requireMembership } from "@/server/session";
@@ -117,6 +119,53 @@ export async function setServiceActive(serviceId: string, isActive: boolean) {
   if (updated.length === 0) notFound();
 
   revalidateService(id);
+}
+
+export async function moveService(serviceId: string, direction: MoveDirection) {
+  const id = parseServiceId(serviceId);
+  const step = moveDirectionSchema.parse(direction) === "up" ? -1 : 1;
+
+  const { business } = await requireMembership({ roles: MANAGER_ROLES });
+
+  const found = await db.transaction(async (tx) => {
+    // select id from businesses where id = $1 for update
+    // Holds this business's row until we commit, so a second move waits here
+    // and then reads the order we saved, not the old one.
+    await tx
+      .select({ id: businesses.id })
+      .from(businesses)
+      .where(eq(businesses.id, business.id))
+      .for("update");
+
+    // The same order as listServices, so "up" means what the user sees.
+    const list = await tx
+      .select({ id: services.id, sortOrder: services.sortOrder })
+      .from(services)
+      .where(eq(services.businessId, business.id))
+      .orderBy(asc(services.sortOrder), asc(services.createdAt));
+
+    const from = list.findIndex((service) => service.id === id);
+    if (from === -1) return false;
+
+    const to = from + step;
+    if (to < 0 || to >= list.length) return true; // already at the end
+
+    [list[from], list[to]] = [list[to], list[from]];
+
+    // Number the whole list instead of swapping two values. Deletes leave gaps,
+    // and two services added at once can share a number, where a swap does nothing.
+    for (const [position, service] of list.entries()) {
+      if (service.sortOrder === position) continue;
+      await tx
+        .update(services)
+        .set({ sortOrder: position })
+        .where(ownedService(business.id, service.id));
+    }
+    return true;
+  });
+  if (!found) notFound();
+
+  revalidatePath("/services");
 }
 
 export async function deleteService(
