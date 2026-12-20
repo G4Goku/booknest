@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "invitations_one_pending_per_email" ON "invitations" USING btree ("business_id","email") WHERE "invitations"."accepted_at" is null;

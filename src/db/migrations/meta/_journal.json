@@ -57,6 +57,13 @@
       "when": 1797677532282,
       "tag": "0007_create_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797750581092,
+      "tag": "0008_one_pending_invitation_per_email",
+      "breakpoints": true
     }
   ]
 }

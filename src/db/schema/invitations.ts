@@ -5,6 +5,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -21,8 +22,9 @@ export const invitations = pgTable(
       .references(() => businesses.id, { onDelete: "cascade" }),
     email: text("email").notNull(),
     role: memberRole("role").notNull(),
-    // Random secret in the emailed link. Anyone holding it can accept the invite.
-    token: text("token").notNull().unique(),
+    // A SHA-256 hash, not the token itself. The token is only in the emailed link,
+    // so reading this table isn't enough to accept someone's invitation.
+    tokenHash: text("token").notNull().unique(),
     // Becomes null if the person who sent the invitation leaves the business.
     invitedBy: uuid("invited_by").references(() => memberships.id, {
       onDelete: "set null",
@@ -37,6 +39,11 @@ export const invitations = pgTable(
   (table) => [
     // Nobody can be invited as an owner.
     check("invitations_role_allowed", sql`${table.role} in ('admin', 'staff')`),
+    // Partial index: one pending invitation per address. Accepted ones aren't in
+    // it, so someone who left can be invited again.
+    uniqueIndex("invitations_one_pending_per_email")
+      .on(table.businessId, table.email)
+      .where(sql`${table.acceptedAt} is null`),
     index("invitations_business_id_idx").on(table.businessId),
   ],
 );
