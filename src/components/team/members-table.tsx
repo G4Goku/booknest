@@ -1,5 +1,9 @@
+import { cn } from "cn";
+import Link from "next/link";
+
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -47,23 +51,33 @@ export function MembersTable({
             <TableCell>
               <Badge variant="secondary">{ROLE_LABELS[member.role]}</Badge>
             </TableCell>
-            <TableCell className="text-right">
-              {member.role !== "owner" && member.id !== currentMemberId && (
-                <ConfirmDialog
-                  trigger={
-                    <>
-                      Remove
-                      <span className="sr-only"> {member.displayName}</span>
-                    </>
-                  }
-                  triggerSize="sm"
-                  title={`Remove ${member.displayName}?`}
-                  description="They lose access right away. Bookings they already have stay in your calendar."
-                  confirmLabel="Remove"
-                  pendingText="Removing…"
-                  action={removeMember.bind(null, member.id)}
-                />
-              )}
+            <TableCell>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Link
+                  href={`/team/${member.id}`}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                  )}
+                >
+                  Edit<span className="sr-only"> {member.displayName}</span>
+                </Link>
+                {member.role !== "owner" && member.id !== currentMemberId && (
+                  <ConfirmDialog
+                    trigger={
+                      <>
+                        Remove
+                        <span className="sr-only"> {member.displayName}</span>
+                      </>
+                    }
+                    triggerSize="sm"
+                    title={`Remove ${member.displayName}?`}
+                    description="They lose access right away. Bookings they already have stay in your calendar."
+                    confirmLabel="Remove"
+                    pendingText="Removing…"
+                    action={removeMember.bind(null, member.id)}
+                  />
+                )}
+              </div>
             </TableCell>
           </TableRow>
         ))}
