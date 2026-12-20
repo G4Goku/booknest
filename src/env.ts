@@ -36,6 +36,19 @@ const envSchema = z.object({
         ? "is missing"
         : "must be a full URL such as http://localhost:3000",
   }),
+  // Optional, so the project runs without a Resend account: in development,
+  // emails are then printed in the terminal. An empty value counts as missing.
+  RESEND_API_KEY: z
+    .union([z.literal(""), z.string().startsWith("re_")], {
+      error: "must start with re_",
+    })
+    .optional()
+    .transform((key) => key || undefined),
+  // Resend's shared address. It can only send to your own Resend account's email.
+  EMAIL_FROM: z
+    .string()
+    .optional()
+    .transform((from) => from || "BookNest <onboarding@resend.dev>"),
 });
 
 const parsed = envSchema.safeParse(process.env);
