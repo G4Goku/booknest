@@ -39,7 +39,7 @@ export function TimeOffList({
               }
               triggerSize="sm"
               title="Remove this time off?"
-              description={`${period}. Customers will be able to book them then.`}
+              description={`${period}. Customers will be able to book this time again.`}
               confirmLabel="Remove"
               pendingText="Removing…"
               action={removeTimeOff.bind(null, id)}

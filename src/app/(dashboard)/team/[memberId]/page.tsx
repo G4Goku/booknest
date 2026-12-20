@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { TimeOffForm } from "@/components/availability/time-off-form";
-import { TimeOffList } from "@/components/availability/time-off-list";
-import { WeeklyHoursForm } from "@/components/availability/weekly-hours-form";
+import { AvailabilitySections } from "@/components/availability/availability-sections";
 import { PageHeader } from "@/components/page-header";
 import { MemberForm } from "@/components/team/member-form";
 import { MANAGER_ROLES } from "@/lib/roles";
-import { addTimeOff, updateWeeklyHours } from "@/server/actions/availability";
 import { updateMember } from "@/server/actions/team";
 import { parseId } from "@/server/parse-id";
 import {
@@ -44,30 +41,12 @@ export default async function MemberPage({
         />
       </div>
 
-      <section className="grid gap-4">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight">Weekly hours</h2>
-          <p className="text-muted-foreground">
-            When customers can book them, in{" "}
-            {business.timezone.replaceAll("_", " ")} time.
-          </p>
-        </div>
-        <WeeklyHoursForm
-          action={updateWeeklyHours.bind(null, member.id)}
-          hours={hours}
-        />
-      </section>
-
-      <section className="grid gap-4">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight">Time off</h2>
-          <p className="text-muted-foreground">
-            Customers can&apos;t book them then. Bookings already made stay.
-          </p>
-        </div>
-        <TimeOffList timeOff={timeOff} timeZone={business.timezone} />
-        <TimeOffForm action={addTimeOff.bind(null, member.id)} />
-      </section>
+      <AvailabilitySections
+        memberId={member.id}
+        hours={hours}
+        timeOff={timeOff}
+        timeZone={business.timezone}
+      />
     </div>
   );
 }

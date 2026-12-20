@@ -40,6 +40,12 @@ async function requireEditableMembers() {
   };
 }
 
+/** Both pages that show a member's hours and time off. */
+function revalidateAvailability(memberId: string) {
+  revalidatePath(`/team/${memberId}`);
+  revalidatePath("/availability");
+}
+
 /** Problems are listed by weekday number: { "1": ["These hours overlap"] }. */
 export type WeeklyHoursState = ActionResult | null;
 
@@ -94,7 +100,7 @@ export async function updateWeeklyHours(
   });
   if (!saved) notFound();
 
-  revalidatePath(`/team/${id}`);
+  revalidateAvailability(id);
   return { ok: true, data: undefined };
 }
 
@@ -137,7 +143,7 @@ export async function addTimeOff(
     .insert(timeOff)
     .values({ ...period, membershipId: member.id, reason: parsed.data.reason });
 
-  revalidatePath(`/team/${id}`);
+  revalidateAvailability(id);
   return { ok: true, data: undefined };
 }
 
@@ -165,6 +171,6 @@ export async function removeTimeOff(
     .returning({ membershipId: timeOff.membershipId });
   if (removed.length === 0) notFound();
 
-  revalidatePath(`/team/${removed[0].membershipId}`);
+  revalidateAvailability(removed[0].membershipId);
   return { ok: true, data: undefined };
 }

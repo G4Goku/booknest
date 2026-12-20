@@ -2,6 +2,7 @@ import {
   CalendarDays,
   ChartColumn,
   ClipboardList,
+  Clock,
   Contact,
   LayoutDashboard,
   Scissors,
@@ -25,6 +26,13 @@ const NAV_ITEMS: readonly NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/bookings", label: "Bookings", icon: ClipboardList },
+  {
+    href: "/availability",
+    label: "My availability",
+    icon: Clock,
+    // Owners and admins edit everyone's, their own included, under Team.
+    roles: ["staff"],
+  },
   { href: "/services", label: "Services", icon: Scissors },
   { href: "/team", label: "Team", icon: Users, roles: MANAGER_ROLES },
   { href: "/customers", label: "Customers", icon: Contact },
