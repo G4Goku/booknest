@@ -15,8 +15,9 @@ import { bookingSource, bookingStatus } from "./enums";
 import { memberships } from "./memberships";
 import { services } from "./services";
 
-// The rule that stops overlapping bookings (an exclusion constraint) is added by
-// a custom migration in Phase 8. Until then Postgres accepts double bookings.
+// One more rule lives in a custom migration, because Drizzle can't describe it here:
+// bookings_no_overlap (0010) refuses two confirmed bookings that overlap for the same
+// staff member, with error code 23P01.
 export const bookings = pgTable(
   "bookings",
   {
