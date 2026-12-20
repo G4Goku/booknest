@@ -1,10 +1,83 @@
-// Every instant is stored in UTC. Always show it in the business's time zone, never
-// in the server's or the browser's. Phase 6 adds the rest of the helpers.
+import { tzOffset } from "@date-fns/tz";
 
-/** An instant -> "27 Dec 2026" in the given time zone. */
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+
+// Two kinds of time, never mixed:
+// - An instant is one exact moment, the same everywhere: a JavaScript Date, stored
+//   as timestamptz. Bookings and time off are instants.
+// - A local date ("2026-12-24") or time ("10:00") is what a wall calendar or clock
+//   shows. It isn't a moment until you say where. Weekly hours are local times.
+//
+// Every function that goes between them takes the business's time zone, so the
+// result never depends on where the server or the browser is.
+
+/**
+ * "2026-12-24", "10:00" and "Asia/Kolkata" -> the instant 2026-12-24T04:30Z.
+ * Check the text first: "2026-02-31" would quietly become 3 March.
+ *
+ * When clocks go forward, some times don't exist: 02:30 then means 03:30. When they
+ * go back, some happen twice: this gives the first.
+ */
+export function toInstant(date: string, time: string, timeZone: string) {
+  const [year, month, day] = date.split("-").map(Number);
+  // Postgres returns "10:00:00"; the seconds are ignored.
+  const [hours, minutes] = time.split(":").map(Number);
+  const clock = Date.UTC(year, month - 1, day, hours, minutes);
+
+  // The zone's offset depends on the instant, which is what we're looking for. So
+  // try the offsets from a day before and a day after, and keep the one for which
+  // the clock there really shows this time.
+  //
+  // TZDate from @date-fns/tz could do this, but for a time that happens twice its
+  // answer depends on the computer's own time zone.
+  const before = clock - offsetAt(clock - DAY, timeZone);
+  const after = clock - offsetAt(clock + DAY, timeZone);
+  const isRight = (instant: number) =>
+    instant + offsetAt(instant, timeZone) === clock;
+
+  return new Date(!isRight(before) && isRight(after) ? after : before);
+}
+
+/** An instant -> the date there at that moment, such as "2026-12-24". */
+export function toLocalDate(instant: Date, timeZone: string) {
+  const clock = instant.getTime() + offsetAt(instant.getTime(), timeZone);
+  return new Date(clock).toISOString().slice(0, 10);
+}
+
+/**
+ * The instants a local day starts and ends. `end` is the start of the next day, so
+ * use start <= x && x < end. Don't add 24 hours instead: days when the clocks change
+ * have 23 or 25.
+ */
+export function getDayRange(date: string, timeZone: string) {
+  // A date on its own has no clock changes, so adding a day in UTC is safe.
+  const nextDate = new Date(Date.parse(`${date}T00:00Z`) + DAY)
+    .toISOString()
+    .slice(0, 10);
+  return {
+    start: toInstant(date, "00:00", timeZone),
+    end: toInstant(nextDate, "00:00", timeZone),
+  };
+}
+
+/** An instant -> "27 Dec 2026" */
 export function formatDate(instant: Date, timeZone: string) {
   return new Intl.DateTimeFormat("en-IN", {
     dateStyle: "medium",
     timeZone,
   }).format(instant);
+}
+
+/** An instant -> "10:30 am" */
+export function formatTime(instant: Date, timeZone: string) {
+  return new Intl.DateTimeFormat("en-IN", {
+    timeStyle: "short",
+    timeZone,
+  }).format(instant);
+}
+
+/** How far the zone's clocks are ahead of UTC at an instant, in milliseconds. */
+function offsetAt(instant: number, timeZone: string) {
+  return tzOffset(timeZone, new Date(instant)) * MINUTE;
 }

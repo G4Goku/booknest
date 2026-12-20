@@ -27,7 +27,9 @@ If port 5432 is already taken, set `POSTGRES_PORT=5433` in `.env` and use the sa
 | `npm run dev` | Development server |
 | `npm run build` | Production build |
 | `npm run lint` / `npm run typecheck` | Static checks |
+| `npm test` / `npm run test:watch` | Unit tests (Vitest) |
 | `npm run format` / `npm run format:check` | Prettier |
 | `npm run db:generate` | Create a SQL migration from schema changes |
 | `npm run db:migrate` | Apply migrations |
 | `npm run db:studio` | Browse the database |
+| `npm run email:dev` | Preview emails on port 3001 |
