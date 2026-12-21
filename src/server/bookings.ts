@@ -8,6 +8,7 @@ import {
   bookingEvents,
   bookings,
   customers,
+  memberships,
   services,
   type bookingSource,
 } from "@/db/schema";
@@ -55,6 +56,7 @@ async function insertBooking(
   staffId: string,
 ) {
   const { businessId, serviceId, startsAt, notes, source, actor } = booking;
+  await waitForTurn(tx, staffId);
 
   // Read the service here, not from the browser: this price and length are kept.
   const [service] = await tx
@@ -88,6 +90,24 @@ async function insertBooking(
     .insert(bookingEvents)
     .values({ bookingId: id, type: "created", actor });
   return { id, manageToken: token };
+}
+
+/**
+ * Makes changes to one person's diary happen one after another, until the transaction
+ * ends. Other people's diaries aren't held up.
+ *
+ * bookings_no_overlap alone already prevents double bookings. But to check it, Postgres
+ * adds the row first and then waits for other unfinished rows at that time. Two inserts
+ * at once then wait for each other forever: a deadlock. Postgres stops one after a
+ * second with an error (40P01), and that customer would see an error page.
+ */
+async function waitForTurn(tx: Transaction, staffId: string) {
+  // select id from memberships where id = $1 for no key update
+  await tx
+    .select({ id: memberships.id })
+    .from(memberships)
+    .where(eq(memberships.id, staffId))
+    .for("no key update");
 }
 
 /** Finds or adds the customer with this email. The latest name and phone are kept. */
@@ -179,6 +199,7 @@ export async function moveBooking({
         .where(and(where, eq(bookings.status, "confirmed")))
         .for("update");
       if (!old) return "not found";
+      await waitForTurn(tx, old.membershipId);
 
       const shift = startsAt.getTime() - old.startsAt.getTime();
       const move = (time: Date) => new Date(time.getTime() + shift);
