@@ -71,6 +71,20 @@ export function getDayRange(date: string, timeZone: string) {
   };
 }
 
+const DAY_FORMATS = {
+  long: { weekday: "long", day: "numeric", month: "long" }, // Thursday 24 December
+  weekday: { weekday: "short" }, // Thu
+  month: { month: "short" }, // Dec
+} as const;
+
+/** A local date such as "2026-12-24" in words. It has no time, so no time zone. */
+export function formatDay(date: string, format: keyof typeof DAY_FORMATS) {
+  return new Intl.DateTimeFormat("en-IN", {
+    ...DAY_FORMATS[format],
+    timeZone: "UTC", // the zone the next line reads the date in
+  }).format(new Date(`${date}T00:00Z`));
+}
+
 /** An instant -> "27 Dec 2026" */
 export function formatDate(instant: Date, timeZone: string) {
   return new Intl.DateTimeFormat("en-IN", {

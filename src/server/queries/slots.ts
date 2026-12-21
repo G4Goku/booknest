@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, gt, inArray, isNull, lt } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lt } from "drizzle-orm";
 
 import { db } from "@/db";
 import {
@@ -8,23 +8,24 @@ import {
   businesses,
   memberships,
   services,
-  staffServices,
   timeOff,
   weeklyHours,
 } from "@/db/schema";
 import { getAvailableSlots, mergeSlots, type StaffSlot } from "@/lib/slots";
 import { getDayRange, getWeekday } from "@/lib/time";
+import { ANY_STAFF } from "@/lib/validations/booking";
+import { canBeBookedFor } from "@/server/queries/bookable-staff";
 
 /**
  * The times a customer can book a service on one day, with one staff member or with
- * "any". Empty when the service or the person can't be booked.
+ * ANY_STAFF. Empty when the service or the person can't be booked.
  *
  * Check the ids and the date before calling this: Postgres refuses malformed ones.
  */
 export async function getAvailableSlotsForDate(
   businessId: string,
   serviceId: string,
-  staffId: string | "any",
+  staffId: string,
   date: string,
 ): Promise<StaffSlot[]> {
   const settings = await getSlotSettings(businessId, serviceId);
@@ -33,22 +34,13 @@ export async function getAvailableSlotsForDate(
 
   // Who can do this service. It isn't run by itself: it becomes part of each query
   // below, so all four can run at the same time.
-  //
-  // select m.id from memberships m
-  // join staff_services ss on ss.membership_id = m.id
-  // where m.business_id = $1 and ss.service_id = $2
-  //   and m.is_bookable and m.removed_at is null
   const staffIds = db
     .select({ id: memberships.id })
     .from(memberships)
-    .innerJoin(staffServices, eq(staffServices.membershipId, memberships.id))
     .where(
       and(
-        eq(memberships.businessId, businessId),
-        eq(staffServices.serviceId, serviceId),
-        eq(memberships.isBookable, true),
-        isNull(memberships.removedAt),
-        staffId === "any" ? undefined : eq(memberships.id, staffId),
+        canBeBookedFor(businessId, serviceId),
+        staffId === ANY_STAFF ? undefined : eq(memberships.id, staffId),
       ),
     );
 

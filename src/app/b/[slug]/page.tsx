@@ -36,7 +36,7 @@ export default async function BusinessPage({ params }: PageProps<"/b/[slug]">) {
   return (
     <div className="grid gap-10">
       <BusinessHeader business={business} />
-      <PublicServices services={services} />
+      <PublicServices slug={business.slug} services={services} />
     </div>
   );
 }

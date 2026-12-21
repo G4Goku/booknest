@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   addDays,
   formatDate,
+  formatDay,
   formatPeriod,
   formatTime,
   getDayRange,
@@ -107,6 +108,14 @@ describe.each(["UTC", INDIA, "America/Los_Angeles", "Pacific/Kiritimati"])(
       ["2026-12-24", 0, "2026-12-24"],
     ])("addDays: %s + %i is %s", (date, days, result) => {
       expect(addDays(date, days)).toBe(result);
+    });
+
+    it("formatDay shows the date itself", () => {
+      expect(formatDay("2026-12-24", "long")).toMatch(
+        /^Thursday,? 24 December$/,
+      );
+      expect(formatDay("2026-12-24", "weekday")).toBe("Thu");
+      expect(formatDay("2026-12-01", "month")).toBe("Dec");
     });
 
     it("getWeekday gives the day of the date itself", () => {

@@ -24,27 +24,47 @@ export const getPublicBusiness = cache(async (slug: string) => {
       description: businesses.description,
       phone: businesses.phone,
       address: businesses.address,
+      timezone: businesses.timezone,
+      bookingWindowDays: businesses.bookingWindowDays,
     })
     .from(businesses)
     .where(eq(businesses.slug, slug));
   return business as typeof business | undefined;
 });
 
+const publicServiceColumns = {
+  id: services.id,
+  name: services.name,
+  description: services.description,
+  durationMinutes: services.durationMinutes,
+  pricePaise: services.pricePaise,
+};
+
 /** The services customers can book, in the order the owner arranged them. */
 export async function listPublicServices(businessId: string) {
   // select id, name, ... from services
   // where business_id = $1 and is_active order by sort_order, created_at
   return db
-    .select({
-      id: services.id,
-      name: services.name,
-      description: services.description,
-      durationMinutes: services.durationMinutes,
-      pricePaise: services.pricePaise,
-    })
+    .select(publicServiceColumns)
     .from(services)
     .where(
       and(eq(services.businessId, businessId), eq(services.isActive, true)),
     )
     .orderBy(asc(services.sortOrder), asc(services.createdAt));
+}
+
+/** One service customers can book, or undefined. */
+export async function getPublicService(businessId: string, serviceId: string) {
+  // ... where id = $1 and business_id = $2 and is_active
+  const [service] = await db
+    .select(publicServiceColumns)
+    .from(services)
+    .where(
+      and(
+        eq(services.id, serviceId),
+        eq(services.businessId, businessId),
+        eq(services.isActive, true),
+      ),
+    );
+  return service as typeof service | undefined;
 }

@@ -1,10 +1,21 @@
+import { cn } from "cn";
+import Link from "next/link";
+
+import { buttonVariants } from "@/components/ui/button";
+import { bookingHref } from "@/lib/booking-href";
 import { formatDuration } from "@/lib/duration";
 import { formatPaise } from "@/lib/money";
 import type { listPublicServices } from "@/server/queries/public";
 
 type Service = Awaited<ReturnType<typeof listPublicServices>>[number];
 
-export function PublicServices({ services }: { services: Service[] }) {
+export function PublicServices({
+  slug,
+  services,
+}: {
+  slug: string;
+  services: Service[];
+}) {
   return (
     <section className="grid gap-4">
       <h2 className="text-xl font-semibold tracking-tight">Services</h2>
@@ -27,9 +38,17 @@ export function PublicServices({ services }: { services: Service[] }) {
                   </p>
                 )}
               </div>
-              <p className="font-medium tabular-nums">
-                {formatPaise(service.pricePaise)}
-              </p>
+              <div className="grid shrink-0 content-start justify-items-end gap-2">
+                <p className="font-medium tabular-nums">
+                  {formatPaise(service.pricePaise)}
+                </p>
+                <Link
+                  href={bookingHref(slug, { service: service.id })}
+                  className={cn(buttonVariants({ size: "lg" }), "px-4")}
+                >
+                  Book<span className="sr-only"> {service.name}</span>
+                </Link>
+              </div>
             </li>
           ))}
         </ul>
