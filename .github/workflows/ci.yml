@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+# A new push makes the old run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        # Wait until Postgres answers before the first step runs.
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # Made-up values for a database that is deleted after the run. Real secrets never
+    # belong in this file.
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/booknest_test
+      NEXT_PUBLIC_APP_URL: http://localhost:3200
+      BETTER_AUTH_URL: http://localhost:3200
+      BETTER_AUTH_SECRET: only-for-tests-0123456789-0123456789
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      # The fastest checks come first, so most mistakes show within a minute.
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+      # Creates booknest_test, runs every migration, then tests against it.
+      - run: npm run test:integration
+
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7

@@ -18,9 +18,11 @@ export function DatePicker({ week, hrefFor }: DatePickerProps) {
   ];
 
   return (
-    <section className="grid gap-3">
+    <section aria-labelledby="day-heading" className="grid gap-3">
       <div className="flex min-h-9 items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold tracking-tight">Which day?</h2>
+        <h2 id="day-heading" className="text-lg font-semibold tracking-tight">
+          Which day?
+        </h2>
         <div className="flex gap-2">
           {pages.map(
             ({ label, date }) =>
