@@ -1,6 +1,16 @@
 import "server-only";
 
-import { and, asc, eq, gt, inArray, lt } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lt,
+  ne,
+  type SQL,
+} from "drizzle-orm";
 
 import { db } from "@/db";
 import {
@@ -28,23 +38,108 @@ export async function getAvailableSlotsForDate(
   staffId: string,
   date: string,
 ): Promise<StaffSlot[]> {
-  const settings = await getSlotSettings(businessId, serviceId);
+  // select ... from services s join businesses b on b.id = s.business_id
+  // where s.id = $1 and s.business_id = $2 and s.is_active
+  const [settings] = await db
+    .select({
+      rules: slotRules,
+      service: {
+        durationMinutes: services.durationMinutes,
+        bufferMinutes: services.bufferMinutes,
+      },
+    })
+    .from(services)
+    .innerJoin(businesses, eq(businesses.id, services.businessId))
+    .where(
+      and(
+        eq(services.id, serviceId),
+        eq(services.businessId, businessId),
+        eq(services.isActive, true),
+      ),
+    );
   if (!settings) return [];
-  const { timezone, service, ...rules } = settings;
 
-  // Who can do this service. It isn't run by itself: it becomes part of each query
-  // below, so all four can run at the same time.
+  return loadSlots({
+    ...settings,
+    date,
+    staff: and(
+      canBeBookedFor(businessId, serviceId),
+      staffId === ANY_STAFF ? undefined : eq(memberships.id, staffId),
+    ),
+  });
+}
+
+type MovableBooking = Pick<
+  typeof bookings.$inferSelect,
+  "id" | "businessId" | "membershipId" | "startsAt" | "endsAt" | "blockedUntil"
+>;
+
+/**
+ * The times a booking can move to on one day, with the same person. It keeps the
+ * length it was booked with, even if the service has changed or been hidden since.
+ */
+export async function getSlotsToMoveTo(
+  booking: MovableBooking,
+  date: string,
+): Promise<StaffSlot[]> {
+  const [business] = await db
+    .select({ rules: slotRules })
+    .from(businesses)
+    .where(eq(businesses.id, booking.businessId));
+
+  const minutes = (from: Date, to: Date) =>
+    (to.getTime() - from.getTime()) / 60_000;
+  const slots = await loadSlots({
+    rules: business.rules,
+    service: {
+      durationMinutes: minutes(booking.startsAt, booking.endsAt),
+      bufferMinutes: minutes(booking.endsAt, booking.blockedUntil),
+    },
+    date,
+    staff: and(
+      eq(memberships.id, booking.membershipId),
+      eq(memberships.isBookable, true),
+      isNull(memberships.removedAt),
+    ),
+    // Its own time is free, because the booking is leaving it.
+    ignoredBookingId: booking.id,
+  });
+  return slots.filter(
+    ({ startsAt }) => startsAt.getTime() !== booking.startsAt.getTime(),
+  );
+}
+
+const slotRules = {
+  timezone: businesses.timezone,
+  slotIntervalMinutes: businesses.slotIntervalMinutes,
+  minNoticeMinutes: businesses.minNoticeMinutes,
+  bookingWindowDays: businesses.bookingWindowDays,
+};
+
+type SlotRules = Pick<typeof businesses.$inferSelect, keyof typeof slotRules>;
+
+/** Loads what the staff matching a filter have on that day, and works out the gaps. */
+async function loadSlots({
+  rules,
+  service,
+  date,
+  staff: staffFilter,
+  ignoredBookingId,
+}: {
+  rules: SlotRules;
+  service: { durationMinutes: number; bufferMinutes: number };
+  date: string;
+  staff: SQL | undefined;
+  ignoredBookingId?: string;
+}) {
+  // This isn't run by itself: it becomes part of each query below, so all four can
+  // run at the same time.
   const staffIds = db
     .select({ id: memberships.id })
     .from(memberships)
-    .where(
-      and(
-        canBeBookedFor(businessId, serviceId),
-        staffId === ANY_STAFF ? undefined : eq(memberships.id, staffId),
-      ),
-    );
+    .where(staffFilter);
 
-  const day = getDayRange(date, timezone);
+  const day = getDayRange(date, rules.timezone);
   const [staff, hours, absences, booked] = await Promise.all([
     staffIds,
     db
@@ -91,6 +186,7 @@ export async function getAvailableSlotsForDate(
           eq(bookings.status, "confirmed"),
           lt(bookings.startsAt, day.end),
           gt(bookings.blockedUntil, day.start),
+          ignoredBookingId ? ne(bookings.id, ignoredBookingId) : undefined,
         ),
       ),
   ]);
@@ -102,7 +198,6 @@ export async function getAvailableSlotsForDate(
       const slots = getAvailableSlots({
         ...rules,
         date,
-        timezone,
         service,
         weeklyHours: hours.filter(isTheirs),
         timeOff: absences.filter(isTheirs),
@@ -112,31 +207,4 @@ export async function getAvailableSlotsForDate(
       return { staffId: id, slots };
     }),
   );
-}
-
-/** The business's booking rules and the service's length, if it can be booked. */
-async function getSlotSettings(businessId: string, serviceId: string) {
-  // select ... from services s join businesses b on b.id = s.business_id
-  // where s.id = $1 and s.business_id = $2 and s.is_active
-  const [settings] = await db
-    .select({
-      timezone: businesses.timezone,
-      slotIntervalMinutes: businesses.slotIntervalMinutes,
-      minNoticeMinutes: businesses.minNoticeMinutes,
-      bookingWindowDays: businesses.bookingWindowDays,
-      service: {
-        durationMinutes: services.durationMinutes,
-        bufferMinutes: services.bufferMinutes,
-      },
-    })
-    .from(services)
-    .innerJoin(businesses, eq(businesses.id, services.businessId))
-    .where(
-      and(
-        eq(services.id, serviceId),
-        eq(services.businessId, businessId),
-        eq(services.isActive, true),
-      ),
-    );
-  return settings as typeof settings | undefined;
 }

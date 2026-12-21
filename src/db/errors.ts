@@ -20,6 +20,11 @@ export function isUniqueViolation(error: unknown, constraint: string) {
   return isViolation(error, "23505", constraint);
 }
 
+/** Postgres rejected a row that overlaps another one. */
+export function isExclusionViolation(error: unknown, constraint: string) {
+  return isViolation(error, "23P01", constraint);
+}
+
 /** Postgres rejected a change that would leave a row pointing at nothing. */
 export function isForeignKeyViolation(error: unknown, constraint: string) {
   return isViolation(error, "23503", constraint);

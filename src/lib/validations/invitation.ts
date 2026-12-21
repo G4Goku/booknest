@@ -1,17 +1,12 @@
 import { z } from "zod";
 
 import { INVITABLE_ROLES } from "@/lib/roles";
+import { emailAddress } from "@/lib/validations/text";
 
 export const INVITATION_DAYS = 7;
 
 export const invitationSchema = z.object({
-  // Lowercase, like Better Auth stores them, so Asha@ and asha@ are one person.
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .max(254, "Enter a valid email address")
-    .pipe(z.email("Enter a valid email address")),
+  email: emailAddress,
   role: z.enum(INVITABLE_ROLES, "Choose a role"),
 });
 

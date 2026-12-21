@@ -16,6 +16,9 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg", schema }),
   // Passwords are hashed with scrypt and stored in `account`, not in `user`.
   emailAndPassword: { enabled: true },
+  // Limits how often someone can try to sign in or up, in production only. The counts
+  // are in Postgres, because in memory each Vercel server would have its own.
+  rateLimit: { storage: "database" },
   hooks: {
     // The form checks this schema too, but anyone can call the API without our form.
     before: createAuthMiddleware(async (ctx) => {

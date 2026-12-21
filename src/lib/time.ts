@@ -101,6 +101,12 @@ export function formatTime(instant: Date, timeZone: string) {
   }).format(instant);
 }
 
+/** An instant -> "Thursday 24 December, 10:30 am" */
+export function formatMoment(instant: Date, timeZone: string) {
+  const day = formatDay(toLocalDate(instant, timeZone), "long");
+  return `${day}, ${formatTime(instant, timeZone)}`;
+}
+
 /**
  * A period in words: "24 Dec 2026", "24 Dec 2026 to 26 Dec 2026" for whole days, or
  * "24 Dec 2026, 2:00 pm to 6:00 pm".

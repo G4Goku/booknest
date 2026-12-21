@@ -23,6 +23,10 @@ export const businesses = pgTable(
     minNoticeMinutes: integer("min_notice_minutes").notNull().default(120),
     bookingWindowDays: integer("booking_window_days").notNull().default(30),
     slotIntervalMinutes: integer("slot_interval_minutes").notNull().default(15),
+    // How long before the start customers can still cancel or move a booking.
+    cancelCutoffMinutes: integer("cancel_cutoff_minutes")
+      .notNull()
+      .default(120),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -36,6 +40,10 @@ export const businesses = pgTable(
     check(
       "businesses_slug_format",
       sql`${table.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`,
+    ),
+    check(
+      "businesses_booking_rules_range",
+      sql`${table.minNoticeMinutes} >= 0 and ${table.cancelCutoffMinutes} >= 0 and ${table.bookingWindowDays} between 1 and 365`,
     ),
     check(
       "businesses_slot_interval_allowed",

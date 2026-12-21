@@ -78,6 +78,13 @@
       "when": 1797760383088,
       "tag": "0010_bookings_no_overlap",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797840162803,
+      "tag": "0011_add_booking_rules_and_rate_limits",
+      "breakpoints": true
     }
   ]
 }

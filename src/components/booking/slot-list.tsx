@@ -1,36 +1,29 @@
 import Link from "next/link";
 
+import type { Slot } from "@/lib/slots";
 import { formatTime } from "@/lib/time";
-import { getAvailableSlotsForDate } from "@/server/queries/slots";
 
 type SlotListProps = {
-  businessId: string;
-  serviceId: string;
-  staffId: string;
-  date: string;
+  slots: Promise<Slot[]>;
   timeZone: string;
+  hrefFor: (startsAt: Date) => string;
   /** Where to look next when this day is full. */
   nextDayHref?: string;
 };
 
-// It loads its own data, so the page can show everything else first and stream this
-// in when it's ready.
+const SLOT_GRID = "grid grid-cols-3 gap-2 sm:grid-cols-5";
+
+// It waits for the times itself, so the page can show everything else first and
+// stream this in when it's ready.
 export async function SlotList({
-  businessId,
-  serviceId,
-  staffId,
-  date,
+  slots,
   timeZone,
+  hrefFor,
   nextDayHref,
 }: SlotListProps) {
-  const slots = await getAvailableSlotsForDate(
-    businessId,
-    serviceId,
-    staffId,
-    date,
-  );
+  const free = await slots;
 
-  if (slots.length === 0) {
+  if (free.length === 0) {
     return (
       <p className="text-muted-foreground">
         Nothing is free on this day.{" "}
@@ -49,19 +42,20 @@ export async function SlotList({
 
   return (
     <ul className={SLOT_GRID}>
-      {slots.map(({ startsAt }) => (
-        <li
-          key={startsAt.getTime()}
-          className="flex min-h-11 items-center justify-center rounded-lg border tabular-nums"
-        >
-          {formatTime(startsAt, timeZone)}
+      {free.map(({ startsAt }) => (
+        <li key={startsAt.getTime()}>
+          <Link
+            href={hrefFor(startsAt)}
+            prefetch={false}
+            className="flex min-h-11 items-center justify-center rounded-lg border tabular-nums outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            {formatTime(startsAt, timeZone)}
+          </Link>
         </li>
       ))}
     </ul>
   );
 }
-
-const SLOT_GRID = "grid grid-cols-3 gap-2 sm:grid-cols-5";
 
 export function SlotListSkeleton() {
   return (

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { SLUG_MAX_LENGTH } from "@/lib/slug";
 import { TIMEZONES } from "@/lib/timezones";
-import { emptyToNull, optionalText } from "@/lib/validations/text";
+import { optionalPhone, optionalText } from "@/lib/validations/text";
 
 export const createBusinessSchema = z.object({
   name: z
@@ -23,17 +23,7 @@ export const createBusinessSchema = z.object({
   timezone: z
     .string()
     .refine((zone) => TIMEZONES.includes(zone), "Choose a time zone"),
-  phone: z
-    .string()
-    .trim()
-    .refine(
-      (phone) =>
-        phone === "" ||
-        (/^\+?[\d ()-]+$/.test(phone) &&
-          /^\d{7,15}$/.test(phone.replace(/\D/g, ""))),
-      "Enter a valid phone number, like +91 98765 43210",
-    )
-    .transform(emptyToNull),
+  phone: optionalPhone,
   address: optionalText("Address", 300),
 });
 
