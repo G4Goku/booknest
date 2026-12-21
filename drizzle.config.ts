@@ -6,5 +6,6 @@ export default defineConfig({
   dialect: "postgresql",
   schema: "./src/db/schema/index.ts",
   out: "./src/db/migrations",
-  dbCredentials: { url: env.DATABASE_URL },
+  // Migrations need a direct connection. See src/env.ts.
+  dbCredentials: { url: env.DATABASE_URL_UNPOOLED ?? env.DATABASE_URL },
 });

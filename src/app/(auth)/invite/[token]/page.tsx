@@ -14,7 +14,9 @@ import { getMembershipWithBusiness, getSession } from "@/server/session";
 
 export const metadata: Metadata = {
   title: "Join your team",
+  // Like /manage, the address is a secret.
   robots: { index: false },
+  referrer: "no-referrer",
 };
 
 // Opening this page changes nothing. Email apps often open links to scan them, so

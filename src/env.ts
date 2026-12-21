@@ -18,6 +18,15 @@ const envSchema = z.object({
         ? "is missing"
         : "must look like postgres://user:password@host:5432/database",
   }),
+  // Neon gives two addresses. The app uses the "pooled" one, because each serverless
+  // function opens its own connections and Postgres allows only a few hundred. A
+  // migration needs a direct connection. Locally there is one address for both.
+  DATABASE_URL_UNPOOLED: z
+    .union([z.literal(""), z.url({ protocol: /^postgres(ql)?$/ })], {
+      error: "must look like postgres://user:password@host:5432/database",
+    })
+    .optional()
+    .transform((url) => url || undefined),
   NEXT_PUBLIC_APP_URL: z.url({
     protocol: /^https?$/,
     error: (issue) =>
@@ -51,7 +60,20 @@ const envSchema = z.object({
     .transform((from) => from || "BookNest <onboarding@resend.dev>"),
 });
 
-const parsed = envSchema.safeParse(process.env);
+// Every pull request gets its own address on Vercel, so it can't be typed in there.
+const { VERCEL_ENV, VERCEL_BRANCH_URL } = process.env;
+const previewUrl =
+  VERCEL_ENV === "preview" && VERCEL_BRANCH_URL
+    ? `https://${VERCEL_BRANCH_URL}`
+    : undefined;
+
+const parsed = envSchema.safeParse({
+  ...process.env,
+  ...(previewUrl && {
+    NEXT_PUBLIC_APP_URL: previewUrl,
+    BETTER_AUTH_URL: previewUrl,
+  }),
+});
 
 if (!parsed.success) {
   // Print variable names and reasons only, never values: they can be secrets.
