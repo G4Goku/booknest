@@ -44,3 +44,52 @@ export const BUSINESS_PROFILE_FIELDS = [
 ] as const;
 
 export type BusinessProfileField = (typeof BUSINESS_PROFILE_FIELDS)[number];
+
+const HOUR = 60;
+const DAY = 24 * HOUR;
+
+// What the settings page offers. The database allows more, but a short list is
+// easier to choose from than a number of minutes.
+export const NOTICE_OPTIONS = [
+  0,
+  30,
+  HOUR,
+  2 * HOUR,
+  4 * HOUR,
+  12 * HOUR,
+  DAY,
+  2 * DAY,
+  7 * DAY,
+] as const;
+// Same list as the businesses_slot_interval_allowed check in Postgres.
+export const SLOT_INTERVAL_OPTIONS = [5, 10, 15, 30, 60] as const;
+
+const notice = z.coerce
+  .number()
+  .pipe(z.literal(NOTICE_OPTIONS, "Choose one of the options"));
+
+export const bookingRulesSchema = z.object({
+  minNoticeMinutes: notice,
+  cancelCutoffMinutes: notice,
+  slotIntervalMinutes: z.coerce
+    .number()
+    .pipe(z.literal(SLOT_INTERVAL_OPTIONS, "Choose one of the options")),
+  bookingWindowDays: z
+    .string()
+    .trim()
+    .regex(/^\d{1,3}$/, "Enter a number of days, from 1 to 365")
+    .transform(Number)
+    .refine(
+      (days) => days >= 1 && days <= 365,
+      "Enter a number of days, from 1 to 365",
+    ),
+});
+
+export const BOOKING_RULES_FIELDS = [
+  "minNoticeMinutes",
+  "cancelCutoffMinutes",
+  "slotIntervalMinutes",
+  "bookingWindowDays",
+] as const;
+
+export type BookingRulesField = (typeof BOOKING_RULES_FIELDS)[number];

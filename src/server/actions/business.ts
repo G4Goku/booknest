@@ -9,14 +9,17 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { isUniqueViolation } from "@/db/errors";
-import { businesses, memberships, user } from "@/db/schema";
+import { bookings, businesses, memberships, user } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
 import { readFields } from "@/lib/form-data";
 import { MANAGER_ROLES } from "@/lib/roles";
 import {
+  BOOKING_RULES_FIELDS,
+  bookingRulesSchema,
   BUSINESS_PROFILE_FIELDS,
   businessProfileSchema,
   createBusinessSchema,
+  type BookingRulesField,
   type BusinessProfileField,
   type CreateBusinessField,
 } from "@/lib/validations/business";
@@ -24,6 +27,8 @@ import { requireMembership, requireUser } from "@/server/session";
 
 type CreateBusinessState = ActionResult<CreateBusinessField> | null;
 type BusinessProfileState = ActionResult<BusinessProfileField> | null;
+type BookingRulesState = ActionResult<BookingRulesField> | null;
+type DeleteBusinessState = ActionResult<"confirmation"> | null;
 
 const SLUG_TAKEN = "This link is taken. Try another one.";
 
@@ -129,4 +134,54 @@ export async function updateBusinessProfile(
   // which is on every dashboard page, not just this one.
   revalidatePath("/", "layout");
   return { ok: true, data: undefined };
+}
+
+/** Bookings that already exist keep their time. The rules are for new ones. */
+export async function updateBookingRules(
+  _previous: BookingRulesState,
+  formData: FormData,
+): Promise<BookingRulesState> {
+  const values = readFields(formData, BOOKING_RULES_FIELDS);
+  const parsed = bookingRulesSchema.safeParse(values);
+  if (!parsed.success) {
+    const { fieldErrors } = z.flattenError(parsed.error);
+    return { ok: false, fieldErrors, values };
+  }
+
+  const { business } = await requireMembership({ roles: MANAGER_ROLES });
+  await db
+    .update(businesses)
+    .set(parsed.data)
+    .where(eq(businesses.id, business.id));
+
+  revalidatePath("/settings");
+  return { ok: true, data: undefined };
+}
+
+/** Deletes the business and everything in it. People keep their accounts. */
+export async function deleteBusiness(
+  _previous: DeleteBusinessState,
+  formData: FormData,
+): Promise<DeleteBusinessState> {
+  const { confirmation } = readFields(formData, ["confirmation"]);
+  const { business } = await requireMembership({ roles: ["owner"] });
+
+  if (confirmation.trim() !== business.name) {
+    return {
+      ok: false,
+      fieldErrors: { confirmation: ["This isn't the name of your business"] },
+      values: { confirmation },
+    };
+  }
+
+  await db.transaction(async (tx) => {
+    // Bookings go first. Their foreign keys are "restrict", so Postgres refuses to
+    // delete a service, customer or member that still has one.
+    await tx.delete(bookings).where(eq(bookings.businessId, business.id));
+    // The rest is "on delete cascade" and goes with the business.
+    await tx.delete(businesses).where(eq(businesses.id, business.id));
+  });
+
+  revalidatePath("/", "layout");
+  redirect("/onboarding");
 }
