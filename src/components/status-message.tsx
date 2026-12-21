@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** Centred message for not-found and error pages. `children` is what to do next. */
+/** Centred message for not-found and error pages. `children` is what to do next, if anything. */
 export function StatusMessage({
   title,
   description,
@@ -8,7 +8,7 @@ export function StatusMessage({
 }: {
   title: string;
   description: string;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 py-16 text-center">
