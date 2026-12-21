@@ -4,7 +4,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { ServicesTable } from "@/components/services/services-table";
 import { buttonVariants } from "@/components/ui/button";
-import { MANAGER_ROLES } from "@/lib/roles";
+import { isManager } from "@/lib/roles";
 import { listServices } from "@/server/queries/services";
 import { requireMembership } from "@/server/session";
 
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Services" };
 export default async function ServicesPage() {
   const { business, membership } = await requireMembership();
   const services = await listServices(business.id);
-  const canManage = MANAGER_ROLES.some((role) => role === membership.role);
+  const canManage = isManager(membership.role);
 
   return (
     <div className="grid gap-6">

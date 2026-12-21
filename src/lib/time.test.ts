@@ -10,6 +10,7 @@ import {
   getWeekday,
   toInstant,
   toLocalDate,
+  toLocalMinutes,
 } from "@/lib/time";
 import { TIMEZONES } from "@/lib/timezones";
 
@@ -116,6 +117,12 @@ describe.each(["UTC", INDIA, "America/Los_Angeles", "Pacific/Kiritimati"])(
       );
       expect(formatDay("2026-12-24", "weekday")).toBe("Thu");
       expect(formatDay("2026-12-01", "month")).toBe("Dec");
+    });
+
+    it("toLocalMinutes reads the clock there", () => {
+      const instant = new Date("2026-12-24T18:45:00Z");
+      expect(toLocalMinutes(instant, INDIA)).toBe(15); // 00:15
+      expect(toLocalMinutes(instant, "UTC")).toBe(18 * 60 + 45);
     });
 
     it("getWeekday gives the day of the date itself", () => {

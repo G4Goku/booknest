@@ -9,3 +9,7 @@ export const ROLE_LABELS = {
   admin: "Admin",
   staff: "Staff",
 } as const;
+
+export function isManager(role: keyof typeof ROLE_LABELS) {
+  return MANAGER_ROLES.some((managerRole) => managerRole === role);
+}

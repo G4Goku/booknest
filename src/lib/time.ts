@@ -45,6 +45,12 @@ export function toLocalDate(instant: Date, timeZone: string) {
   return new Date(clock).toISOString().slice(0, 10);
 }
 
+/** Minutes since local midnight on the clock there: 10:30 is 630. */
+export function toLocalMinutes(instant: Date, timeZone: string) {
+  const clock = instant.getTime() + offsetAt(instant.getTime(), timeZone);
+  return Math.floor((clock % DAY) / MINUTE);
+}
+
 /** "2026-12-31" and 1 -> "2027-01-01" */
 export function addDays(date: string, days: number) {
   // A date on its own has no clock changes, so counting in UTC is safe.

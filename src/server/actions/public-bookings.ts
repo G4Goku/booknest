@@ -36,6 +36,7 @@ import {
   getSlotsToMoveTo,
 } from "@/server/queries/slots";
 import { isRateLimited } from "@/server/rate-limit";
+import { revalidateBookings } from "@/server/revalidate-bookings";
 
 // Customers have no account, so these actions can't call requireMembership(). A new
 // booking is open to anyone; changing one needs its secret link.
@@ -103,7 +104,7 @@ export async function createPublicBooking(
     );
   }
 
-  revalidateDashboard();
+  revalidateBookings();
   const emailSent = await sendBookingEmail(booking.id, "confirmed");
   redirect(
     `/manage/${booking.manageToken}?booked=${emailSent ? "emailed" : "not-emailed"}`,
@@ -139,7 +140,7 @@ export async function cancelPublicBooking(
     return { ok: false, error: "This booking can't be cancelled any more." };
 
   revalidatePath(`/manage/${token}`);
-  revalidateDashboard();
+  revalidateBookings();
   await sendBookingEmail(id, "cancelled");
   return { ok: true, data: undefined };
 }
@@ -178,7 +179,7 @@ export async function reschedulePublicBooking(
   }
 
   revalidatePath(`/manage/${token}`);
-  revalidateDashboard();
+  revalidateBookings();
   await sendBookingEmail(moved.id, "rescheduled");
   redirect(`/manage/${token}`);
 }
@@ -193,10 +194,4 @@ function isStillChangeable({ id, business }: ManagedBooking) {
 function startAnywhere(staffIds: string[]) {
   const first = Math.floor(Math.random() * staffIds.length);
   return [...staffIds.slice(first), ...staffIds.slice(0, first)];
-}
-
-function revalidateDashboard() {
-  for (const path of ["/dashboard", "/bookings", "/calendar", "/customers"]) {
-    revalidatePath(path);
-  }
 }

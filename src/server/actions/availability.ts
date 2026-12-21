@@ -11,7 +11,7 @@ import { db } from "@/db";
 import { memberships, timeOff, weeklyHours } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
 import { readFields } from "@/lib/form-data";
-import { MANAGER_ROLES } from "@/lib/roles";
+import { isManager } from "@/lib/roles";
 import {
   TIME_OFF_FIELDS,
   timeOffSchema,
@@ -28,14 +28,15 @@ import { requireMembership } from "@/server/session";
  */
 async function requireEditableMembers() {
   const { business, membership } = await requireMembership();
-  const isManager = MANAGER_ROLES.some((role) => role === membership.role);
   return {
     business,
     isEditable: and(
       eq(memberships.businessId, business.id),
       isNull(memberships.removedAt),
       // and() skips undefined, so managers get no extra filter.
-      isManager ? undefined : eq(memberships.id, membership.id),
+      isManager(membership.role)
+        ? undefined
+        : eq(memberships.id, membership.id),
     ),
   };
 }
