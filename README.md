@@ -118,6 +118,8 @@ staff to their own. A record from another business looks the same as one that do
 The last two make their own database with `_test` after the name, and delete it at the start of every
 run. Run them one at a time. GitHub Actions runs everything for each pull request.
 
+To test by hand, follow the [manual test guide](docs/manual-testing.md).
+
 ## Commands
 
 | Command | What it does |
